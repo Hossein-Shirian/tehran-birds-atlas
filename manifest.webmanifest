@@ -1,0 +1,19 @@
+{
+  "name": "اطلس پرندگان استان تهران",
+  "short_name": "اطلس تهران",
+  "start_url": "/tehran-birds-atlas/",
+  "scope": "/tehran-birds-atlas/",
+  "display": "standalone",
+  "dir": "rtl",
+  "lang": "fa",
+  "background_color": "#f4f7fb",
+  "theme_color": "#0f4c81",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

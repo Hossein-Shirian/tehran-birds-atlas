@@ -15,45 +15,79 @@ jobs:
           EBIRD_API_KEY: ${{ secrets.EBIRD_API_KEY }}
         run: |
           python3 - <<'PY'
-          import json, os, time, datetime, urllib.request
+          import json, os, time, datetime, urllib.request, urllib.error
           key = os.environ.get('EBIRD_API_KEY', '').strip()
           if not key:
               raise SystemExit('Secret EBIRD_API_KEY is empty or missing')
-          def get(path):
-              req = urllib.request.Request('https://api.ebird.org/v2/' + path, headers={'X-eBirdApiToken': key})
-              with urllib.request.urlopen(req, timeout=60) as r:
-                  return json.load(r)
+
+          def get(path, retries=4, base_sleep=3.0):
+              url = 'https://api.ebird.org/v2/' + path
+              for attempt in range(retries + 1):
+                  req = urllib.request.Request(url, headers={'X-eBirdApiToken': key})
+                  try:
+                      with urllib.request.urlopen(req, timeout=60) as r:
+                          return json.load(r)
+                  except urllib.error.HTTPError as e:
+                      if e.code == 429 and attempt < retries:
+                          wait = base_sleep * (2 ** attempt)
+                          print(f'429 on {path}, sleeping {wait:.1f}s...')
+                          time.sleep(wait)
+                          continue
+                      raise
+
           q = '?back=30&detail=full&includeProvisional=true'
           species = {}
           names = {}
-          for s in get('data/obs/IR-07/recent' + q):
-              rows = get('data/obs/IR-07/recent/' + s['speciesCode'] + q)
+          rate_limited_checklist = False
+
+          recent_species = get('data/obs/IR-07/recent' + q)
+          for s in recent_species:
+              try:
+                  rows = get('data/obs/IR-07/recent/' + s['speciesCode'] + q)
+              except urllib.error.HTTPError as e:
+                  print('species fetch failed', s['speciesCode'], e)
+                  continue
+
               rows.sort(key=lambda o: o.get('obsDt', ''), reverse=True)
               places = [{'n': o.get('locName'), 'd': o.get('obsDt'), 'lat': o.get('lat'), 'lng': o.get('lng'),
                          'id': o.get('subId'), 'ok': o.get('obsValid', True)} for o in rows[:3]]
+
               people = []
               for o in rows[:15]:
                   sub = o.get('subId')
+                  if not sub:
+                      continue
                   if sub not in names:
-                      try:
-                          names[sub] = get('product/checklist/view/' + sub).get('userDisplayName')
-                      except Exception as e:
-                          print('checklist failed', sub, e)
+                      if rate_limited_checklist:
                           names[sub] = None
-                      time.sleep(0.3)
+                      else:
+                          try:
+                              names[sub] = get('product/checklist/view/' + sub, retries=1, base_sleep=4.0).get('userDisplayName')
+                              time.sleep(0.8)
+                          except urllib.error.HTTPError as e:
+                              print('checklist failed', sub, e)
+                              names[sub] = None
+                              if e.code == 429:
+                                  rate_limited_checklist = True
+                          except Exception as e:
+                              print('checklist failed', sub, e)
+                              names[sub] = None
                   name = names[sub]
                   if name and name not in [p['n'] for p in people]:
                       people.append({'n': name, 'd': o.get('obsDt'), 'id': sub})
                   if len(people) == 5:
                       break
+
               species[s['comName']] = {'places': places, 'people': people[:5]}
-              time.sleep(0.3)
+              time.sleep(0.8)
+
           now = datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='seconds')
           with open('recent.json', 'w', encoding='utf-8') as f:
               json.dump({'updated': now, 'species': species}, f, ensure_ascii=False, separators=(',', ':'))
           print(len(species), 'species saved,', sum(1 for n in names.values() if n), 'observer names')
+
           # کد eBird و عکس هر تاکسون؛ عکس فقط وقتی کد eBird در ویکی‌داده یکی باشد
-          import re, urllib.parse
+          import urllib.parse
           html = open('index.html', encoding='utf-8').read()
           data = json.JSONDecoder().raw_decode(html[html.index('const DATA = ') + 13:])[0]
           wanted = {t['en'] for t in data['taxa']}

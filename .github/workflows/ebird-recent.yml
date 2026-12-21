@@ -25,22 +25,33 @@ jobs:
                   return json.load(r)
           q = '?back=30&detail=full&includeProvisional=true'
           species = {}
+          names = {}
           for s in get('data/obs/IR-07/recent' + q):
               rows = get('data/obs/IR-07/recent/' + s['speciesCode'] + q)
               rows.sort(key=lambda o: o.get('obsDt', ''), reverse=True)
               places = [{'n': o.get('locName'), 'd': o.get('obsDt'), 'lat': o.get('lat'), 'lng': o.get('lng'),
                          'id': o.get('subId'), 'ok': o.get('obsValid', True)} for o in rows[:5]]
               people = []
-              for o in rows:
-                  name = o.get('userDisplayName')
+              for o in rows[:15]:
+                  sub = o.get('subId')
+                  if sub not in names:
+                      try:
+                          names[sub] = get('product/checklist/view/' + sub).get('userDisplayName')
+                      except Exception as e:
+                          print('checklist failed', sub, e)
+                          names[sub] = None
+                      time.sleep(0.3)
+                  name = names[sub]
                   if name and name not in [p['n'] for p in people]:
                       people.append({'n': name, 'd': o.get('obsDt')})
+                  if len(people) == 5:
+                      break
               species[s['comName']] = {'places': places, 'people': people[:5]}
               time.sleep(0.3)
           now = datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='seconds')
           with open('recent.json', 'w', encoding='utf-8') as f:
               json.dump({'updated': now, 'species': species}, f, ensure_ascii=False, separators=(',', ':'))
-          print(len(species), 'species saved')
+          print(len(species), 'species saved,', sum(1 for n in names.values() if n), 'observer names')
           PY
       - name: Commit
         run: |

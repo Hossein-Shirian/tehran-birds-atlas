@@ -2,7 +2,7 @@ name: ebird-recent
 on:
   workflow_dispatch:
   schedule:
-    - cron: '17 */6 * * *'
+    - cron: '0 3,15 * * *'
 permissions:
   contents: write
 jobs:
@@ -38,6 +38,7 @@ jobs:
           q = '?back=30&detail=full&includeProvisional=true'
           species = {}
           names = {}
+          species_rows_map = {}
           rate_limited_checklist = False
 
           recent_species = get('data/obs/IR-07/recent' + q)
@@ -48,6 +49,7 @@ jobs:
                   print('species fetch failed', s['speciesCode'], e)
                   continue
 
+              species_rows_map[s['speciesCode']] = rows
               rows.sort(key=lambda o: o.get('obsDt', ''), reverse=True)
               places = [{'n': o.get('locName'), 'd': o.get('obsDt'), 'lat': o.get('lat'), 'lng': o.get('lng'),
                          'id': o.get('subId'), 'ok': o.get('obsValid', True)} for o in rows[:3]]
@@ -86,6 +88,41 @@ jobs:
               json.dump({'updated': now, 'species': species}, f, ensure_ascii=False, separators=(',', ':'))
           print(len(species), 'species saved,', sum(1 for n in names.values() if n), 'observer names')
 
+          # محاسبه برترین‌های ۳۰ روز اخیر از روی چک‌لیست‌های جمع‌آوری‌شده
+          obs_checklists = {}
+          obs_species = {}
+          seen_sub_species = set()
+
+          for sp_code, rows in species_rows_map.items():
+              for o in rows:
+                  sub = o.get('subId')
+                  user = names.get(sub)
+                  if not sub or not user:
+                      continue
+                  k = (sub, sp_code)
+                  if k not in seen_sub_species:
+                      seen_sub_species.add(k)
+                      obs_checklists.setdefault(user, set()).add(sub)
+                      obs_species.setdefault(user, set()).add(sp_code)
+
+          top_checklists = [
+              {'name': u, 'count': len(subs)}
+              for u, subs in sorted(obs_checklists.items(), key=lambda x: (-len(x[1]), x[0]))[:12]
+          ]
+          top_species = [
+              {'name': u, 'count': len(sps)}
+              for u, sps in sorted(obs_species.items(), key=lambda x: (-len(x[1]), x[0]))[:12]
+          ]
+
+          with open('leaders.json', 'w', encoding='utf-8') as f:
+              json.dump({
+                  'updated': now,
+                  'window_days': 30,
+                  'top_checklists': top_checklists,
+                  'top_species': top_species,
+              }, f, ensure_ascii=False, separators=(',', ':'))
+          print(len(top_checklists), 'top checklist observers,', len(top_species), 'top species observers')
+
           # کد eBird و عکس هر تاکسون؛ عکس فقط وقتی کد eBird در ویکی‌داده یکی باشد
           import urllib.parse
           html = open('index.html', encoding='utf-8').read()
@@ -119,5 +156,5 @@ jobs:
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add recent.json birds.json
+          git add recent.json birds.json leaders.json
           git diff --cached --quiet || (git commit -m 'update recent observations' && git push)

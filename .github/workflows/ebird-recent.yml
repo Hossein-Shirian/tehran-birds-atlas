@@ -30,7 +30,7 @@ jobs:
               rows = get('data/obs/IR-07/recent/' + s['speciesCode'] + q)
               rows.sort(key=lambda o: o.get('obsDt', ''), reverse=True)
               places = [{'n': o.get('locName'), 'd': o.get('obsDt'), 'lat': o.get('lat'), 'lng': o.get('lng'),
-                         'id': o.get('subId'), 'ok': o.get('obsValid', True)} for o in rows[:5]]
+                         'id': o.get('subId'), 'ok': o.get('obsValid', True)} for o in rows[:3]]
               people = []
               for o in rows[:15]:
                   sub = o.get('subId')

@@ -52,10 +52,38 @@ jobs:
           with open('recent.json', 'w', encoding='utf-8') as f:
               json.dump({'updated': now, 'species': species}, f, ensure_ascii=False, separators=(',', ':'))
           print(len(species), 'species saved,', sum(1 for n in names.values() if n), 'observer names')
+          # کد eBird و عکس هر تاکسون؛ عکس فقط وقتی کد eBird در ویکی‌داده یکی باشد
+          import re, urllib.parse
+          html = open('index.html', encoding='utf-8').read()
+          data = json.JSONDecoder().raw_decode(html[html.index('const DATA = ') + 13:])[0]
+          wanted = {t['en'] for t in data['taxa']}
+          codes = {x['comName']: x['speciesCode'] for x in get('ref/taxonomy/ebird?fmt=json') if x['comName'] in wanted}
+          values = ' '.join('"%s"' % c for c in codes.values())
+          sparql = 'SELECT ?code ?img WHERE { VALUES ?code { %s } ?item wdt:P3444 ?code ; wdt:P18 ?img . }' % values
+          images = {}
+          try:
+              req = urllib.request.Request('https://query.wikidata.org/sparql',
+                  data=urllib.parse.urlencode({'query': sparql, 'format': 'json'}).encode(),
+                  headers={'User-Agent': 'tehran-birds-atlas (https://github.com/hossein-shirian/tehran-birds-atlas)'})
+              with urllib.request.urlopen(req, timeout=90) as r:
+                  for row in json.load(r)['results']['bindings']:
+                      images.setdefault(row['code']['value'], row['img']['value'].replace('http://', 'https://'))
+          except Exception as e:
+              print('wikidata failed', e)
+          birds = {}
+          for name, code in codes.items():
+              birds[name] = {'code': code}
+              if code in images:
+                  birds[name]['img'] = images[code]
+                  birds[name]['page'] = 'https://commons.wikimedia.org/wiki/File:' + images[code].rsplit('/', 1)[1]
+          if images or not os.path.exists('birds.json'):
+              with open('birds.json', 'w', encoding='utf-8') as f:
+                  json.dump(birds, f, ensure_ascii=False, separators=(',', ':'))
+          print(len(codes), 'codes of', len(wanted), '-', len(images), 'photos')
           PY
       - name: Commit
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add recent.json
+          git add recent.json birds.json
           git diff --cached --quiet || (git commit -m 'update recent observations' && git push)

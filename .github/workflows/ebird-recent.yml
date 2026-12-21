@@ -43,7 +43,7 @@ jobs:
                       time.sleep(0.3)
                   name = names[sub]
                   if name and name not in [p['n'] for p in people]:
-                      people.append({'n': name, 'd': o.get('obsDt')})
+                      people.append({'n': name, 'd': o.get('obsDt'), 'id': sub})
                   if len(people) == 5:
                       break
               species[s['comName']] = {'places': places, 'people': people[:5]}

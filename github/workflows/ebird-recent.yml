@@ -1,0 +1,50 @@
+name: ebird-recent
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 */6 * * *'
+permissions:
+  contents: write
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch recent observations
+        env:
+          EBIRD_API_KEY: ${{ secrets.EBIRD_API_KEY }}
+        run: |
+          python3 - <<'PY'
+          import json, os, time, datetime, urllib.request
+          key = os.environ.get('EBIRD_API_KEY', '').strip()
+          if not key:
+              raise SystemExit('Secret EBIRD_API_KEY is empty or missing')
+          def get(path):
+              req = urllib.request.Request('https://api.ebird.org/v2/' + path, headers={'X-eBirdApiToken': key})
+              with urllib.request.urlopen(req, timeout=60) as r:
+                  return json.load(r)
+          q = '?back=30&detail=full&includeProvisional=true'
+          species = {}
+          for s in get('data/obs/IR-07/recent' + q):
+              rows = get('data/obs/IR-07/recent/' + s['speciesCode'] + q)
+              rows.sort(key=lambda o: o.get('obsDt', ''), reverse=True)
+              places = [{'n': o.get('locName'), 'd': o.get('obsDt'), 'lat': o.get('lat'), 'lng': o.get('lng'),
+                         'id': o.get('subId'), 'ok': o.get('obsValid', True)} for o in rows[:5]]
+              people = []
+              for o in rows:
+                  name = o.get('userDisplayName')
+                  if name and name not in [p['n'] for p in people]:
+                      people.append({'n': name, 'd': o.get('obsDt')})
+              species[s['comName']] = {'places': places, 'people': people[:5]}
+              time.sleep(0.3)
+          now = datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='seconds')
+          with open('recent.json', 'w', encoding='utf-8') as f:
+              json.dump({'updated': now, 'species': species}, f, ensure_ascii=False, separators=(',', ':'))
+          print(len(species), 'species saved')
+          PY
+      - name: Commit
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add recent.json
+          git diff --cached --quiet || (git commit -m 'update recent observations' && git push)

@@ -1,6 +1,13 @@
 {
-  "updated": "2026-12-23T18:58:50.972430+00:00",
+  "updated": "2026-12-23T23:03:28.233300+00:00",
   "global": [
+    {
+      "title": "علم صدا: چگونگی همکاری انسان ها و هوش مصنوعی برای حمایت از حفاظت از پرندگان در حریم های حفاظت از پرندگان",
+      "summary": "توسط سانتیاگو رویز Guzmán / Kitzes Lab در دهه گذشته، ضبط کننده های صوتی خودکار و مدل های هوش مصنوعی (AI) یک انقلاب در حفاظت از پرندگان را آغاز کرده اند.",
+      "date": "2026-12-23T20:26:29+00:00",
+      "url": "https://www.audubon.org/news/science-of-sound-how-humans-and-ai-work-together-support-bird-conservation-across-conserva",
+      "source": "Audubon"
+    },
     {
       "title": "۱۱۹مین کنگره با پیروزی دو حزب برای پرندگان و زیستگاه به پایان رسید",
       "summary": "در انجمن ملی آودوبن، ما در هفته های آخر کنگره ی ۱۱۹ میلادی، تصویب قانون را جشن می گیریم که مزایای مهم حفاظت از محیط زیست را در بخش های عمومی و خصوصی به ارمغان می آورد...",
@@ -41,13 +48,6 @@
       "summary": "شاید بالاخره بتونیم بدونیم که اولین پرنده های دنیا چگونه پرواز کردند. صد و پنجاه میلیون سال پیش، اولین پرنده های زمین، پرواز کردند و جهان را برای همیشه تغییر دادند. اما با...",
       "date": "2026-12-22T19:37:57+00:00",
       "url": "https://www.audubon.org/magazine/big-bird-stories-discoveries-2026",
-      "source": "Audubon"
-    },
-    {
-      "title": "کوه های صخره ای آودوبن ۲۰۲۶",
-      "summary": "در طول سال 2026، کار آودوبن در منطقه کوه های صخره، مردم را در اطراف شادی پرندگان جمع کرد و به حفاظت از پرندگان و مکان هایی که به آن ها نیاز دارند کمک کرد.",
-      "date": "2026-12-22T18:43:43+00:00",
-      "url": "https://www.audubon.org/rockies/news/audubon-rockies-2026-highlights",
       "source": "Audubon"
     },
     {
@@ -131,9 +131,9 @@
   "sources": {
     "global": [
       "Audubon",
-      "BirdLife International",
-      "BirdLife International",
       "Audubon",
+      "BirdLife International",
+      "BirdLife International",
       "Audubon",
       "Audubon",
       "Audubon",

@@ -1,0 +1,48 @@
+name: Update Birding News
+
+on:
+  schedule:
+    - cron: '0 */6 * * *'   # هر ۶ ساعت یک‌بار
+  workflow_dispatch:        # امکان اجرای دستی از تب Actions
+
+permissions:
+  contents: write
+
+jobs:
+  update-news:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Cache translation model
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface
+          key: nllb-200-distilled-600M
+
+      - name: Install translator
+        run: |
+          pip install torch==2.8.0 --index-url https://download.pytorch.org/whl/cpu
+          pip install transformers==4.56.2 sentencepiece==0.2.1
+
+      - name: Run news fetcher
+        run: python fetch_news.py
+
+      - name: Commit and push news.json if changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add news.json
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: update news.json"
+            git push
+          else
+            echo "No changes to news.json"
+          fi

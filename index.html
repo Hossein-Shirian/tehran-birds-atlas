@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#12452c" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;800&family=Lalezar&display=swap">
+  <title>هدهد — اطلس تعاملی پرندگان استان تهران</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #f3f6f1;
+      --surface: #ffffff;
+      --surface-soft: #eef2ec;
+      --ink: #162019;
+      --muted: #5a695e;
+      --forest: #12452c;
+      --forest-mid: #2b7350;
+      --forest-soft: #dcfce7;
+      --amber: #b45309;
+      --amber-gold: #d99a2b;
+      --amber-soft: #fef3c7;
+      --border: #d8e2d6;
+      --radius-lg: 18px;
+      --radius-md: 12px;
+      --shadow: 0 6px 20px rgba(18, 69, 44, 0.07);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Vazirmatn, Tahoma, system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 0 14px; }
+
+    /* eBird-inspired Hero with Hodhod Forest & Amber palette */
+    .hero {
+      background: linear-gradient(160deg, #0c2b1c 0%, #12452c 62%, #1b6342 100%);
+      color: #fff;
+      border-bottom: 4px solid var(--amber-gold);
+      padding-bottom: 18px;
+    }
+    .hero-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 0;
+      border-bottom: 1px solid rgba(255,255,255,0.14);
+      flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-icon {
+      width: 40px; height: 40px; border-radius: 12px; object-fit: cover;
+      border: 1.5px solid rgba(255,255,255,0.35); background: #0b2f4f; flex: none;
+    }
+    .brand h1 { margin: 0; font-family: Lalezar, Vazirmatn, sans-serif; font-weight: 400; font-size: clamp(1.3rem, 3.2vw, 1.9rem); line-height: 1.15; }
+    .brand p { margin: 0; font-size: 0.76rem; color: rgba(255,255,255,0.82); }
+    .hero-actions { display: flex; gap: 7px; flex-wrap: wrap; }
+    .pill-btn {
+      border: 1px solid rgba(255,255,255,0.32); background: rgba(255,255,255,0.13);
+      color: #fff; font-family: inherit; font-size: 0.76rem; font-weight: 700;
+      padding: 6px 12px; border-radius: 999px; cursor: pointer;
+    }
+    .pill-btn.install { background: #d97706; border-color: #fbbf24; }
+
+    .ebird-showcase {
+      margin-top: 12px;
+      position: relative;
+      border-radius: 16px;
+      overflow: hidden;
+      border: 1px solid rgba(255,255,255,0.2);
+      background: #091d13;
+      min-height: 210px;
+      max-height: 300px;
+    }
+    .ebird-showcase img {
+      width: 100%; height: 260px; object-fit: cover; display: block;
+      filter: brightness(0.76) contrast(1.06);
+    }
+    .ebird-caption {
+      position: absolute; inset: auto 0 0 0;
+      padding: 28px 14px 10px;
+      background: linear-gradient(to top, rgba(8,22,15,0.92), rgba(8,22,15,0));
+      display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+      font-size: 0.78rem;
+    }
+    .ebird-caption strong { color: #fde68a; font-size: 0.92rem; }
+    .hero-meta {
+      margin-top: 10px; display: flex; flex-wrap: wrap; gap: 8px 14px;
+      font-size: 0.76rem; color: rgba(255,255,255,0.88);
+    }
+    .hero-meta a { color: #fde68a; text-decoration: none; font-weight: 700; }
+
+    /* Compact animated 4-item KPI strip (replaces big 4-box grid) */
+    .kpi-marquee {
+      margin-top: 10px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.12);
+      border: 1px solid rgba(255,255,255,0.22);
+      overflow: hidden;
+      height: 34px;
+      display: flex; align-items: center;
+      direction: ltr;
+    }
+    .kpi-marquee-track {
+      display: inline-flex; align-items: center; gap: 18px; white-space: nowrap;
+      animation: kpiSlide 22s linear infinite;
+    }
+    .kpi-marquee:hover .kpi-marquee-track { animation-play-state: paused; }
+    .kpi-pill {
+      display: inline-flex; align-items: center; gap: 6px; direction: rtl;
+      font-size: 0.76rem; padding: 3px 10px; border-radius: 999px;
+      background: rgba(10,28,18,0.45); color: #f8fafc;
+    }
+    .kpi-pill b { color: #fde68a; }
+    @keyframes kpiSlide {
+      0% { transform: translate3d(0,0,0); }
+      100% { transform: translate3d(-50%,0,0); }
+    }
+
+    /* Ticker */
+    .ebird-ticker-matrix {
+      margin-top: 10px; display: grid; grid-template-columns: 186px minmax(0,1fr);
+      gap: 6px 10px; align-items: center;
+      background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2);
+      border-radius: 12px; padding: 7px 10px;
+    }
+    .ebird-ticker-label { font-size: 0.76rem; font-weight: 800; white-space: nowrap; }
+    .ebird-ticker-viewport { overflow: hidden; height: 26px; border-radius: 8px; background: rgba(10,28,18,0.42); display: flex; align-items: center; direction: ltr; }
+    .ebird-ticker-track { display: inline-flex; align-items: center; gap: 24px; white-space: nowrap; animation: ebirdMarqueeLoop var(--ticker-dur, 26s) linear infinite; }
+    .ebird-ticker-item { font-size: 0.76rem; color: #f8fafc; direction: rtl; }
+    .ebird-ticker-item strong { color: #fde68a; }
+    @keyframes ebirdMarqueeLoop { 0% { transform: translate3d(0,0,0); } 100% { transform: translate3d(-50%,0,0); } }
+
+    /* Search & Accordion Filters */
+    .panel {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius-lg); padding: 14px; box-shadow: var(--shadow);
+      margin: 16px 0 18px;
+    }
+    .search-box-wrap { position: relative; z-index: 40; }
+    #searchInput {
+      width: 100%; font-family: inherit; font-size: 0.92rem; font-weight: 600;
+      padding: 12px 42px 12px 14px; border-radius: 14px;
+      border: 2px solid var(--forest-mid); color: var(--ink);
+      background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%2312452c' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='8'/%3E%3Cpath d='m21 21-4.3-4.3'/%3E%3C/svg%3E") no-repeat right 13px center;
+    }
+    .search-dropdown {
+      position: absolute; top: calc(100% + 6px); inset-inline: 0;
+      background: #fff; border: 1px solid var(--border); border-radius: 16px;
+      box-shadow: 0 18px 42px rgba(15,46,29,0.22); max-height: 340px; overflow-y: auto; z-index: 55; padding: 6px;
+    }
+    .search-dropdown[hidden] { display: none !important; }
+    .sd-item { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 12px; cursor: pointer; }
+    .sd-item:hover { background: var(--surface-soft); }
+    .sd-thumb { width: 44px; height: 44px; border-radius: 10px; object-fit: cover; background: var(--surface-soft); }
+    .sd-fa { font-weight: 800; font-size: 0.88rem; color: var(--forest); }
+    .sd-en { font-size: 0.74rem; color: var(--muted); direction: ltr; text-align: right; }
+    .sd-badge { font-size: 0.72rem; font-weight: 700; background: var(--forest-soft); color: var(--forest); padding: 2px 8px; border-radius: 999px; }
+
+    details.filter-acc {
+      margin-top: 10px; border: 1px solid var(--border); border-radius: 14px;
+      background: var(--bg); padding: 10px 12px;
+    }
+    details.filter-acc > summary {
+      list-style: none; cursor: pointer; font-weight: 800; color: var(--forest);
+      font-size: 0.88rem; display: flex; align-items: center; justify-content: space-between;
+    }
+    details.filter-acc > summary::-webkit-details-marker { display: none; }
+    details.filter-acc[open] > summary { margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
+    .filters-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; align-items: center; }
+    select { font-family: inherit; font-size: 0.84rem; padding: 9px 10px; border-radius: 11px; border: 1px solid var(--border); background: #fff; color: var(--ink); }
+    .seg { display: inline-flex; background: var(--surface-soft); padding: 3px; border-radius: 11px; border: 1px solid var(--border); }
+    .seg button { flex: 1; border: 0; background: transparent; padding: 6px 10px; border-radius: 8px; font-family: inherit; font-size: 0.8rem; font-weight: 700; color: var(--muted); cursor: pointer; }
+    .seg button.active { background: #fff; color: var(--forest); }
+
+    .cat-icons-bar { display: flex; gap: 7px; overflow-x: auto; padding: 10px 2px 4px; scrollbar-width: none; }
+    .cat-icons-bar::-webkit-scrollbar { display: none; }
+    .cat-chip {
+      display: inline-flex; align-items: center; gap: 5px; border: 1px solid var(--border);
+      background: var(--bg); color: var(--ink); font-family: inherit; font-size: 0.8rem; font-weight: 700;
+      padding: 6px 12px; border-radius: 999px; cursor: pointer; white-space: nowrap;
+    }
+    .cat-chip.active { background: var(--forest); color: #fff; border-color: var(--forest); }
+
+    /* Sections, Cards, Accordions */
+    .section { margin-bottom: 18px; }
+    .section-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+    .section-head h2 { margin: 0; font-family: Lalezar, Vazirmatn, sans-serif; font-weight: 400; font-size: 1.35rem; }
+    .rail { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 6px; }
+    .rail-card { flex: 0 0 170px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 9px; cursor: pointer; }
+    .rail-thumb { width: 100%; height: 104px; border-radius: 9px; object-fit: cover; background: var(--surface-soft); }
+    .rail-title { margin: 6px 0 2px; font-size: 0.86rem; font-weight: 800; }
+    .rail-sub { font-size: 0.72rem; color: var(--muted); direction: ltr; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .rail-badge { margin-top: 5px; display: inline-block; font-size: 0.7rem; font-weight: 700; padding: 2px 7px; border-radius: 999px; background: var(--forest-soft); color: var(--forest); }
+    .rail-badge.rare { background: var(--amber-soft); color: var(--amber); }
+
+    .meta-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin: 10px 0 12px; font-size: 0.82rem; }
+    .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+    .chip { background: var(--surface-soft); color: var(--forest); padding: 4px 10px; border-radius: 999px; font-weight: 700; }
+    .link-btn { border: 1px solid var(--border); background: #fff; color: var(--forest); font-family: inherit; font-size: 0.78rem; font-weight: 700; padding: 6px 11px; border-radius: 10px; cursor: pointer; text-decoration: none; }
+
+    .cards-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 10px; }
+    .sp-card { display: grid; grid-template-columns: 78px minmax(0,1fr); gap: 10px; align-items: center; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 9px; cursor: pointer; }
+    .sp-img { width: 78px; height: 78px; border-radius: 10px; object-fit: cover; background: var(--surface-soft); }
+    .sp-name { margin: 0; font-size: 0.92rem; font-weight: 800; }
+    .sp-en { font-size: 0.75rem; color: var(--muted); direction: ltr; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .sp-foot { margin-top: 6px; display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 0.72rem; }
+    .freq-pill { background: var(--forest-soft); color: var(--forest); font-weight: 800; padding: 2px 7px; border-radius: 999px; }
+    .cmp-mini { border: 1px solid var(--border); background: var(--bg); border-radius: 8px; padding: 3px 7px; font-size: 0.7rem; font-weight: 700; cursor: pointer; }
+    .cmp-mini.active { background: var(--forest); color: #fff; border-color: var(--forest); }
+
+    details.acc { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 13px 16px; margin-bottom: 12px; box-shadow: var(--shadow); }
+    details.acc > summary { list-style: none; cursor: pointer; font-weight: 800; color: var(--forest); display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    details.acc > summary::-webkit-details-marker { display: none; }
+    details.acc[open] > summary { margin-bottom: 10px; }
+    .charts-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 14px; }
+    .note { font-size: 0.78rem; color: var(--muted); margin: 0 0 8px; }
+
+    .table-wrap { overflow-x: auto; max-height: 520px; border: 1px solid var(--border); border-radius: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
+    th, td { padding: 7px; border-bottom: 1px solid var(--border); text-align: center; white-space: nowrap; }
+    th { background: var(--surface-soft); position: sticky; top: 0; color: var(--forest); cursor: pointer; }
+
+    .latest-list { display: flex; flex-direction: column; gap: 8px; }
+    .latest-card { background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 5px; }
+    .latest-top { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+    .latest-bird { font-weight: 800; color: var(--forest); text-decoration: none; }
+    .latest-date { font-size: 0.74rem; background: var(--forest-soft); color: var(--forest); padding: 2px 8px; border-radius: 999px; font-weight: 700; }
+    .latest-loc-en { display: block; font-size: 0.74rem; color: var(--muted); direction: ltr; text-align: right; }
+    .latest-actions { display: flex; gap: 7px; flex-wrap: wrap; }
+
+    body.sp-open > *:not(#speciesPage) { display: none !important; }
+    #speciesPage { display: none; max-width: 960px; margin: 0 auto; padding: 16px; }
+    body.sp-open #speciesPage { display: block; }
+    .sp-hero { display: grid; grid-template-columns: 1.1fr 1fr; gap: 20px; align-items: center; margin: 12px 0; }
+    .sp-hero img { width: 100%; aspect-ratio: 4/3; object-fit: cover; border-radius: 14px; }
+    .sp-sec { border-top: 1px solid var(--border); padding: 12px 0; }
+    .sp-facts { display: flex; flex-wrap: wrap; gap: 8px 24px; }
+    .sp-facts b { display: block; font-size: 1.15rem; color: var(--forest); }
+
+    .obs-panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 14px 16px; margin: 16px 0; box-shadow: var(--shadow); }
+    .obs-form { margin-top: 10px; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px; }
+    .obs-form[hidden] { display: none !important; }
+    .obs-form textarea { grid-column: 1 / -1; min-height: 80px; font-family: inherit; border-radius: 10px; border: 1px solid var(--border); padding: 9px; }
+    .obs-item { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; margin-top: 8px; }
+
+    .fav-modal-backdrop { display: none; position: fixed; inset: 0; z-index: 90; background: rgba(15,23,18,.66); padding: 14px; align-items: center; justify-content: center; }
+    .fav-modal-backdrop.open { display: flex; }
+    .fav-modal { width: 100%; max-width: 540px; max-height: 86vh; overflow: auto; background: #fff; border-radius: 18px; padding: 16px; }
+    .favorite-results { max-height: 46vh; overflow: auto; border: 1px solid var(--border); border-radius: 12px; }
+    .favorite-option { display: flex; align-items: center; justify-content: space-between; width: 100%; border: 0; border-bottom: 1px solid var(--border); background: #fff; padding: 9px 12px; text-align: right; cursor: pointer; font-family: inherit; }
+
+    footer { margin: 22px 0 32px; text-align: center; font-size: 0.78rem; color: var(--muted); }
+    @media (max-width: 720px) {
+      .ebird-ticker-matrix { grid-template-columns: 144px minmax(0,1fr); }
+      .sp-hero { grid-template-columns: 1fr; }
+    }
+    @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+  </style>
+</head>
+<body>
+  <header class="hero">
+    <div class="wrap">
+      <div class="hero-bar">
+        <div class="brand">
+          <img class="brand-icon" src="icon-192.png" alt="هدهد" />
+          <div>
+            <h1>هدهد — اطلس پرندگان تهران</h1>
+            <p>منبع: eBird (IR-07)</p>
+          </div>
+        </div>
+        <div class="hero-actions">
+          <button id="installAppBtn" type="button" class="pill-btn install">نصب اپلیکیشن</button>
+          <button id="clearCacheReloadBtn" type="button" class="pill-btn">پاک‌سازی کش</button>
+        </div>
+      </div>
+
+      <div class="ebird-showcase" id="ebirdShowcase">
+        <img id="heroBirdImg" src="icon-192.png" alt="پرنده شاخص استان تهران" />
+        <div class="ebird-caption">
+          <div>
+            <strong id="heroBirdTitle">پرندگان استان تهران در eBird</strong>
+            <div id="heroBirdSub">مرور پایش‌های اخیر، گونه‌های ماه و جستجوی سریع</div>
+          </div>
+          <span id="heroBirdCredit">Macaulay Library · IR-07</span>
+        </div>
+      </div>
+
+      <div class="hero-meta">
+        <span>توسعه: حسین شیریان</span>
+        <a href="https://www.instagram.com/hossein_shirian/" target="_blank" rel="noopener noreferrer">@hossein_shirian</a>
+        <span>ویرایش: ۳۰ آذر ۱۴۰۵</span>
+      </div>
+
+      <!-- نوار کوچک و متحرک ۴ آمار کلیدی (جایگزین ۴ باکس بزرگ) -->
+      <div class="kpi-marquee" aria-label="آمار سریع ماه">
+        <div class="kpi-marquee-track" id="kpiMarqueeTrack"></div>
+      </div>
+
+      <div class="ebird-ticker-matrix" id="ebirdTickerMatrix">
+        <div class="ebird-ticker-label">برترین چک‌لیست ماه:</div>
+        <div class="ebird-ticker-viewport">
+          <div class="ebird-ticker-track" id="tickerChecklistsTrack">
+            <span class="ebird-ticker-item">در حال بارگذاری…</span>
+          </div>
+        </div>
+        <div class="ebird-ticker-label">برترین ثبت گونه ماه:</div>
+        <div class="ebird-ticker-viewport">
+          <div class="ebird-ticker-track" id="tickerSpeciesTrack">
+            <span class="ebird-ticker-item">در حال بارگذاری…</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <!-- سرچ اصلی + فیلترهای آکاردئونی -->
+    <section class="panel">
+      <div class="search-box-wrap">
+        <input type="text" id="searchInput" placeholder="جستجوی پرنده (فارسی، انگلیسی یا نام کمیته)..." autocomplete="off" />
+        <div id="searchDropdown" class="search-dropdown" hidden></div>
+      </div>
+
+      <div class="cat-icons-bar" id="catIconsBar" role="tablist" aria-label="دسته‌بندی پرندگان">
+        <button type="button" class="cat-chip active" data-cat="all">🕊️ همه</button>
+        <button type="button" class="cat-chip" data-cat="urban">🏙️ شهری و باغی</button>
+        <button type="button" class="cat-chip" data-cat="raptor">🦅 شکاری‌ها</button>
+        <button type="button" class="cat-chip" data-cat="water">🦆 آبزی و کنارآبزی</button>
+        <button type="button" class="cat-chip" data-cat="songbird">🎵 گنجشک‌سانان</button>
+        <button type="button" class="cat-chip" data-cat="aerial">🪽 کبوتر و پرستو</button>
+        <button type="button" class="cat-chip" data-cat="rare">✨ کمیاب‌ها</button>
+      </div>
+
+      <details class="filter-acc" id="filtersAccordion">
+        <summary>
+          <span>فیلترهای پیشرفته و نمای نمایش</span>
+          <span style="font-size:0.76rem;color:var(--muted);">باز / بسته</span>
+        </summary>
+        <div class="filters-grid">
+          <select id="typeFilter">
+            <option value="all">همه تاکسون‌ها (۴۲۳)</option>
+            <option value="species" selected>گونه‌های مستقل (۳۷۱)</option>
+            <option value="sp">نامشخص در سطح جنس (sp.)</option>
+            <option value="slash">دوگزینه‌ای (/)</option>
+            <option value="hybrid">دورگه (hybrid)</option>
+          </select>
+          <select id="monthFilter"><option value="all">همه ماه‌ها</option></select>
+          <select id="rarityFilter">
+            <option value="all">همه فراوانی‌ها</option>
+            <option value="rare">کمیاب (&lt; ۵ رکورد)</option>
+            <option value="common">رایج (بیشینه ≥ ۵٪)</option>
+          </select>
+          <div class="seg" role="group" aria-label="نمای نمایش">
+            <button type="button" id="viewCardsBtn" class="active">کارت‌ها</button>
+            <button type="button" id="viewTableBtn">جدول</button>
+          </div>
+        </div>
+      </details>
+
+      <div class="meta-bar">
+        <div class="chips">
+          <span class="chip" id="resultCountBadge">نتیجه: ۰</span>
+          <span class="chip" id="speciesCountBadge">گونه مستقل: ۰</span>
+        </div>
+        <button type="button" class="link-btn" id="exportCsvBtn">دانلود CSV فیلترشده</button>
+      </div>
+
+      <div id="cardsView" class="cards-grid"></div>
+      <div id="tableView" class="table-wrap" style="display:none;">
+        <table id="taxaTable">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th data-sort="fa">نام</th>
+              <th data-sort="en">انگلیسی</th>
+              <th data-sort="rec">رکورد</th>
+              <th data-sort="m_cnt">ماه</th>
+              <th data-sort="max">بیشینه٪</th>
+              <th data-sort="peak">اوج</th>
+              <th>مقایسه</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-head">
+        <h2>گونه‌های رایج و کمیاب در ماه جاری</h2>
+        <div style="display:flex;gap:6px;">
+          <button type="button" class="link-btn" id="tabMonthSp">رایج‌ترین‌ها</button>
+          <button type="button" class="link-btn" id="tabRareSp">کمیاب‌ها</button>
+        </div>
+      </div>
+      <p class="note">بر اساس سوابق تاریخی eBird برای ماه جاری؛ به معنی مشاهدهٔ زنده نیست.</p>
+      <div class="rail" id="exploreRail"></div>
+    </section>
+
+    <details class="acc" id="latestSec">
+      <summary>
+        <span>آخرین پایش‌های تهران</span>
+        <a class="link-btn" target="_blank" rel="noopener noreferrer" href="https://media.ebird.org/catalog?unconfirmed=incl&mediaType=photo&regionCode=IR-07&sort=upload_date_desc" onclick="event.stopPropagation()">📷 تازه‌ترین عکس‌ها</a>
+      </summary>
+      <div id="latestList">در حال دریافت…</div>
+    </details>
+
+    <details class="acc" id="compareAcc">
+      <summary>
+        <span>مقایسه هم‌زمان چند گونه در طول سال</span>
+        <button type="button" class="link-btn" id="clearCompareBtn" onclick="event.stopPropagation()">پاک کردن</button>
+      </summary>
+      <select id="compareSelect" style="width:100%;max-width:420px;margin-bottom:8px;">
+        <option value="">+ افزودن گونه برای مقایسه...</option>
+      </select>
+      <div id="compareChips" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;"></div>
+      <canvas id="compareChart" height="150"></canvas>
+    </details>
+
+    <details class="acc">
+      <summary>نمودارهای فصلی و مقایسه ماه جاری با کل سال</summary>
+      <div class="charts-grid">
+        <div><canvas id="yearAvgChart" height="200"></canvas></div>
+        <div><canvas id="richnessChart" height="200"></canvas></div>
+        <div><canvas id="samplesChart" height="200"></canvas></div>
+      </div>
+    </details>
+
+    <details class="acc" id="favoritesAccordion">
+      <summary>❤️ پرندهٔ مورد علاقهٔ من</summary>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+        <span class="note" style="margin:0;">ذخیره‌سازی محلی در مرورگر</span>
+        <button type="button" class="link-btn" id="openFavoritesPicker">＋ انتخاب پرنده</button>
+      </div>
+      <div id="favoriteBirdsDisplay"></div>
+    </details>
+
+    <section class="obs-panel" id="observationsPanel">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+        <h2 style="margin:0;font-family:Lalezar,Vazirmatn,sans-serif;font-weight:400;font-size:1.3rem;color:var(--forest);">💬 نظرات و مشاهدات من</h2>
+        <button type="button" class="link-btn" id="toggleObsFormBtn">＋ ثبت نظر یا مشاهده</button>
+      </div>
+      <form class="obs-form" id="obsForm" hidden>
+        <select id="obsBird"><option value="">— پرنده (اختیاری) —</option></select>
+        <input id="obsPlace" list="obsPlacesList" placeholder="محل مشاهده (اختیاری)" style="font-family:inherit;border-radius:10px;border:1px solid var(--border);padding:8px;" />
+        <datalist id="obsPlacesList"></datalist>
+        <input id="obsDate" placeholder="تاریخ (اختیاری)" style="font-family:inherit;border-radius:10px;border:1px solid var(--border);padding:8px;" />
+        <input id="obsAuthor" placeholder="نام شما (اختیاری)" style="font-family:inherit;border-radius:10px;border:1px solid var(--border);padding:8px;" />
+        <textarea id="obsText" required placeholder="متن نظر یا جزئیات مشاهده..."></textarea>
+        <div style="grid-column:1/-1;display:flex;gap:8px;justify-content:flex-end;">
+          <button type="button" class="link-btn" id="cancelObsBtn">انصراف</button>
+          <button type="submit" class="link-btn" style="background:var(--forest);color:#fff;">ثبت</button>
+        </div>
+      </form>
+      <div id="obsList"></div>
+    </section>
+  </main>
+
+  <footer>
+    <span>بازدید امروز: <strong id="gc-today-count">...</strong></span> •
+    <span>بازدید کل: <strong id="gc-total-count">...</strong></span>
+  </footer>
+
+  <div class="fav-modal-backdrop" id="favoritePickerModal">
+    <div class="fav-modal">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <strong style="color:var(--forest);">انتخاب پرندهٔ مورد علاقه</strong>
+        <button type="button" class="link-btn" id="closeFavoritesPicker">بستن ✕</button>
+      </div>
+      <input type="search" id="favoriteSearch" placeholder="جستجو..." style="width:100%;margin-bottom:8px;font-family:inherit;padding:8px 10px;border-radius:10px;border:1px solid var(--border);" />
+      <div class="favorite-results" id="favoriteResults"></div>
+    </div>
+  </div>
+
+  <main id="speciesPage" aria-live="polite"></main>
+
+  <script>
+    window.Chart = window.Chart || class { destroy() {} };
+    const RAW = 'https://raw.githubusercontent.com/hossein-shirian/tehran-birds-atlas/HEAD/';
+    const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+    const slugOf = en => en.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+
+    // در پروژه واقعی، شیء DATA همان داده‌های index_6.html را نگه می‌دارد
+    const DATA = window.HODHOD_DATA || { months: ["فروردین","اردیبهشت","خرداد","تیر","مرداد","شهریور","مهر","آبان","آذر","دی","بهمن","اسفند"], summary: [], taxa: [] };
+    const persianMonthIdx = () => {
+      const p = new Intl.DateTimeFormat('en-US-u-ca-persian', { month: 'numeric' }).formatToParts(new Date()).find(x => x.type === 'month');
+      return Math.max(0, Math.min(11, Number(p?.value || 1) - 1));
+    };
+    const CUR_M = persianMonthIdx();
+    let birdsMap = null, recentCache = null, modalChartInst = null, currentModalTaxon = null;
+
+    const loadBirds = () => birdsMap
+      ? Promise.resolve(birdsMap)
+      : fetch(RAW + 'birds.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : {}).then(d => (birdsMap = d || {})).catch(() => ({}));
+
+    const setImgWithFallback = (imgEl, en) => {
+      const slug = slugOf(en);
+      const list = [`photos/${slug}.jpg`, birdsMap?.[en]?.img ? birdsMap[en].img + '?width=320' : '', 'icon-192.png'].filter(Boolean);
+      let i = 0;
+      const next = () => { if (i < list.length) imgEl.src = list[i++]; };
+      imgEl.onerror = next;
+      next();
+    };
+
+    // KPI Animated Strip (4 compact items)
+    const monthSpecies = DATA.taxa.filter(t => t.type === 'species' && t.f[CUR_M] > 0);
+    const rareMonthSpecies = monthSpecies.filter(t => t.f[CUR_M] < 1);
+    const kpiItems = [
+      `ماه جاری: <b>${DATA.months[CUR_M]}</b>`,
+      `گونه‌های این ماه: <b>${monthSpecies.length.toLocaleString('fa-IR')}</b>`,
+      `کمیاب‌های این ماه (&lt;۱٪): <b>${rareMonthSpecies.length.toLocaleString('fa-IR')}</b>`,
+      `کل گونه‌های مستقل: <b>۳۷۱</b>`
+    ];
+    const kpiHtml = kpiItems.map(x => `<span class="kpi-pill">${x}</span>`).join('');
+    document.getElementById('kpiMarqueeTrack').innerHTML = kpiHtml + kpiHtml;
+
+    // Hero Showcase Photo (eBird style)
+    loadBirds().then(() => {
+      const featured = monthSpecies[0] || DATA.taxa[0];
+      if (!featured) return;
+      const img = document.getElementById('heroBirdImg');
+      setImgWithFallback(img, featured.en);
+      document.getElementById('heroBirdTitle').textContent = `${featured.fa} (${featured.en})`;
+      document.getElementById('heroBirdSub').textContent = `فراوانی ${DATA.months[CUR_M]}: ${featured.f[CUR_M]}٪ · اوج: ${featured.peak}`;
+      document.getElementById('heroBirdCredit').textContent = `© ${birdsMap?.[featured.en]?.credit || 'Macaulay Library · IR-07'}`;
+    });
+
+    // Selects & Filters
+    const monthFilter = document.getElementById('monthFilter');
+    DATA.months.forEach(m => { const o = document.createElement('option'); o.value = m; o.textContent = 'دیده‌شده در ' + m; monthFilter.appendChild(o); });
+    const compareSelect = document.getElementById('compareSelect');
+    DATA.taxa.forEach(t => { const o = document.createElement('option'); o.value = t.en; o.textContent = `${t.fa} (${t.en})`; compareSelect.appendChild(o); });
+
+    let filtered = [...DATA.taxa], activeCat = 'all', sortKey = 'max', sortAsc = false, viewMode = 'cards', cardsLimit = 10, compareList = [], compareChartInst = null;
+    const matchCategory = (t, cat) => {
+      if (cat === 'all') return true;
+      if (cat === 'rare') return t.type === 'species' && t.rec < 5;
+      const s = `${t.fa} ${t.en}`.toLowerCase();
+      if (cat === 'urban') return /(کلاغ|کبوتر|گنجشک|قمری|زاغی|بلبل خرما|سار سیاه|مینا|یاکریم|طوطی|شاه‌طوطی)/.test(t.fa);
+      if (cat === 'raptor') return /(عقاب|سارگپه|سنقر|دلیجه|قرقی|شاهین|کورکور|پیغو|جغد|هما|دال|کرکس|eagle|hawk|falcon|owl)/.test(s);
+      if (cat === 'water') return /(اردک|مرغابی|خوتکا|حواصیل|اگرت|کاکایی|چنگر|کشیم|آبچلیک|تلیله|سلیم|فلامینگو|duck|heron|gull|coot|grebe)/.test(s);
+      if (cat === 'songbird') return /(سسک|چکچک|سهره|زردپره|توکا|مگس‌گیر|دم‌جنبانک|سنگ‌چشم|چکاوک|پیپت|دم‌سرخ|warbler|finch|thrush|wagtail)/.test(s);
+      if (cat === 'aerial') return /(بادخورک|پرستو|چلچله|زنبورخوار|سبزقبا|هدهد|کوکو|کبوتر|قمری|swift|swallow|hoopoe)/.test(s);
+      return true;
+    };
+
+    function applyFilters() {
+      const q = document.getElementById('searchInput').value.trim().toLowerCase();
+      const type = document.getElementById('typeFilter').value;
+      const month = monthFilter.value;
+      const rarity = document.getElementById('rarityFilter').value;
+      const mIdx = DATA.months.indexOf(month);
+      filtered = DATA.taxa.filter(t => {
+        if (type !== 'all' && t.type !== type) return false;
+        if (mIdx >= 0 && !(t.f[mIdx] > 0)) return false;
+        if (rarity === 'rare' && !(t.type === 'species' && t.rec < 5)) return false;
+        if (rarity === 'common' && !(t.max >= 5)) return false;
+        if (!matchCategory(t, activeCat)) return false;
+        if (q && !`${t.fa} ${t.en} ${t.c || ''}`.toLowerCase().includes(q)) return false;
+        return true;
+      }).sort((a, b) => (b[sortKey] ?? 0) - (a[sortKey] ?? 0));
+      cardsLimit = 10;
+      renderResults();
+    }
+
+    function renderResults() {
+      const spCnt = filtered.filter(t => t.type === 'species').length;
+      document.getElementById('resultCountBadge').textContent = `نتیجه: ${filtered.length.toLocaleString('fa-IR')}`;
+      document.getElementById('speciesCountBadge').textContent = `گونه مستقل: ${spCnt.toLocaleString('fa-IR')}`;
+      const cardsEl = document.getElementById('cardsView');
+      const tableEl = document.getElementById('tableView');
+      if (viewMode === 'cards') {
+        cardsEl.style.display = 'grid'; tableEl.style.display = 'none'; cardsEl.innerHTML = '';
+        filtered.slice(0, cardsLimit).forEach(t => {
+          const inCmp = compareList.includes(t.en);
+          const card = document.createElement('article');
+          card.className = 'sp-card';
+          card.innerHTML = `<img loading="lazy" class="sp-img" alt="${esc(t.fa)}"><div style="min-width:0;"><h3 class="sp-name">${esc(t.fa)}</h3><div class="sp-en">${esc(t.en)}</div><div class="sp-foot"><span class="freq-pill">${DATA.months[CUR_M]}: ${t.f[CUR_M]}٪</span><button type="button" class="cmp-mini ${inCmp ? 'active' : ''}">${inCmp ? '✓' : '+ مقایسه'}</button></div></div>`;
+          setImgWithFallback(card.querySelector('img'), t.en);
+          card.onclick = () => { location.hash = 'sp/' + slugOf(t.en); };
+          card.querySelector('.cmp-mini').onclick = e => {
+            e.stopPropagation();
+            compareList = inCmp ? compareList.filter(x => x !== t.en) : [...compareList.slice(-4), t.en];
+            renderCompare(); renderResults();
+          };
+          cardsEl.appendChild(card);
+        });
+      } else {
+        cardsEl.style.display = 'none'; tableEl.style.display = 'block';
+        document.querySelector('#taxaTable tbody').innerHTML = filtered.map((t, i) => `<tr><td>${i+1}</td><td>${esc(t.fa)}</td><td dir="ltr">${esc(t.en)}</td><td>${t.rec}</td><td>${t.m_cnt}</td><td>${t.max.toFixed(1)}%</td><td>${t.peak}</td><td><button type="button" class="cmp-mini">مقایسه</button></td></tr>`).join('');
+      }
+    }
+
+    // Accordion Search Dropdown
+    const searchInputEl = document.getElementById('searchInput');
+    const searchDropdownEl = document.getElementById('searchDropdown');
+    function updateSearchDropdown() {
+      const q = searchInputEl.value.trim().toLowerCase();
+      if (!q) { searchDropdownEl.hidden = true; return; }
+      const matches = DATA.taxa.filter(t => `${t.fa} ${t.en} ${t.c || ''}`.toLowerCase().includes(q)).slice(0, 7);
+      searchDropdownEl.innerHTML = matches.length ? matches.map(t => `<div class="sd-item" data-slug="${slugOf(t.en)}"><img class="sd-thumb" src="icon-192.png" alt=""><div style="flex:1;min-width:0;"><div class="sd-fa">${esc(t.fa)}</div><div class="sd-en">${esc(t.en)}</div></div><span class="sd-badge">${t.f[CUR_M]}٪</span></div>`).join('') : '<div style="padding:10px;text-align:center;color:var(--muted);">موردی یافت نشد</div>';
+      searchDropdownEl.querySelectorAll('.sd-item').forEach((row, idx) => {
+        setImgWithFallback(row.querySelector('img'), matches[idx].en);
+        row.onclick = () => { searchDropdownEl.hidden = true; location.hash = 'sp/' + row.dataset.slug; };
+      });
+      searchDropdownEl.hidden = false;
+    }
+    searchInputEl.addEventListener('input', () => { updateSearchDropdown(); applyFilters(); });
+    document.addEventListener('click', e => { if (!e.target.closest('.search-box-wrap')) searchDropdownEl.hidden = true; });
+
+    document.querySelectorAll('#catIconsBar .cat-chip').forEach(btn => btn.addEventListener('click', () => {
+      document.querySelectorAll('#catIconsBar .cat-chip').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active'); activeCat = btn.dataset.cat || 'all'; applyFilters();
+    }));
+
+    document.getElementById('viewCardsBtn').onclick = () => { viewMode = 'cards'; document.getElementById('viewCardsBtn').classList.add('active'); document.getElementById('viewTableBtn').classList.remove('active'); renderResults(); };
+    document.getElementById('viewTableBtn').onclick = () => { viewMode = 'table'; document.getElementById('viewTableBtn').classList.add('active'); document.getElementById('viewCardsBtn').classList.remove('active'); renderResults(); };
+    ['typeFilter', 'monthFilter', 'rarityFilter'].forEach(id => document.getElementById(id).addEventListener('change', applyFilters));
+
+    function renderCompare() {
+      const palette = ['#12452c', '#d97706', '#0284c7', '#dc2626', '#7c3aed'];
+      document.getElementById('compareChips').innerHTML = compareList.map(en => `<span class="chip">${esc(DATA.taxa.find(x => x.en === en)?.fa || en)}</span>`).join('');
+      if (compareChartInst) compareChartInst.destroy();
+      compareChartInst = new Chart(document.getElementById('compareChart'), {
+        type: 'line',
+        data: { labels: DATA.months, datasets: compareList.map((en, i) => ({ label: DATA.taxa.find(x => x.en === en)?.fa || en, data: DATA.taxa.find(x => x.en === en)?.f || [], borderColor: palette[i % palette.length], tension: 0.3 })) },
+        options: { responsive: true }
+      });
+    }
+    compareSelect.onchange = () => { if (compareSelect.value && !compareList.includes(compareSelect.value)) { compareList = [...compareList.slice(-4), compareSelect.value]; renderCompare(); } compareSelect.value = ''; };
+    document.getElementById('clearCompareBtn').onclick = () => { compareList = []; renderCompare(); };
+
+    // Favorites modal
+    const favModal = document.getElementById('favoritePickerModal');
+    document.getElementById('openFavoritesPicker').onclick = () => { favModal.classList.add('open'); renderFavList(''); };
+    document.getElementById('closeFavoritesPicker').onclick = () => favModal.classList.remove('open');
+    document.getElementById('favoriteSearch').oninput = e => renderFavList(e.target.value);
+    function renderFavList(q) {
+      const s = q.trim().toLowerCase();
+      const list = DATA.taxa.filter(t => t.type === 'species' && (!s || `${t.fa} ${t.en}`.toLowerCase().includes(s))).slice(0, 60);
+      document.getElementById('favoriteResults').innerHTML = list.map(t => `<button type="button" class="favorite-option" data-en="${esc(t.en)}"><span><b>${esc(t.fa)}</b><br><small dir="ltr">${esc(t.en)}</small></span><span>انتخاب</span></button>`).join('');
+      document.querySelectorAll('#favoriteResults .favorite-option').forEach(b => b.onclick = () => {
+        localStorage.setItem('hodhod_tehran_favorite_birds_v1', JSON.stringify([b.dataset.en]));
+        favModal.classList.remove('open');
+        renderFavDisplay();
+      });
+    }
+    function renderFavDisplay() {
+      const saved = JSON.parse(localStorage.getItem('hodhod_tehran_favorite_birds_v1') || '[]');
+      const t = DATA.taxa.find(x => x.en === saved[0]);
+      document.getElementById('favoriteBirdsDisplay').innerHTML = t ? `<div class="sp-card"><img class="sp-img" id="favImg" alt=""><div style="flex:1;"><b>${esc(t.fa)}</b><div class="sp-en">${esc(t.en)}</div></div><a class="link-btn" href="#sp/${slugOf(t.en)}">صفحه گونه</a></div>` : '<div class="note">هنوز پرنده‌ای انتخاب نشده است.</div>';
+      if (t) setImgWithFallback(document.getElementById('favImg'), t.en);
+    }
+
+    // Explore rail & ticker
+    let exploreMode = 'common';
+    function renderRail() {
+      const list = (exploreMode === 'common' ? [...monthSpecies].sort((a,b) => b.f[CUR_M] - a.f[CUR_M]) : [...rareMonthSpecies].sort((a,b) => a.f[CUR_M] - b.f[CUR_M])).slice(0, 14);
+      const rail = document.getElementById('exploreRail');
+      rail.innerHTML = '';
+      list.forEach(t => {
+        const d = document.createElement('div');
+        d.className = 'rail-card';
+        d.innerHTML = `<img loading="lazy" class="rail-thumb" alt=""><div class="rail-title">${esc(t.fa)}</div><div class="rail-sub">${esc(t.en)}</div><span class="rail-badge ${exploreMode === 'rare' ? 'rare' : ''}">${t.f[CUR_M]}٪</span>`;
+        setImgWithFallback(d.querySelector('img'), t.en);
+        d.onclick = () => { location.hash = 'sp/' + slugOf(t.en); };
+        rail.appendChild(d);
+      });
+    }
+    document.getElementById('tabMonthSp').onclick = () => { exploreMode = 'common'; renderRail(); };
+    document.getElementById('tabRareSp').onclick = () => { exploreMode = 'rare'; renderRail(); };
+
+    // Observations (localStorage)
+    const OBS_KEY = 'hodhod_user_observations_v1';
+    const obsForm = document.getElementById('obsForm');
+    document.getElementById('toggleObsFormBtn').onclick = () => { obsForm.hidden = !obsForm.hidden; };
+    document.getElementById('cancelObsBtn').onclick = () => { obsForm.hidden = true; };
+    obsForm.onsubmit = e => {
+      e.preventDefault();
+      const text = document.getElementById('obsText').value.trim();
+      if (!text) return;
+      const arr = JSON.parse(localStorage.getItem(OBS_KEY) || '[]');
+      arr.unshift({ id: Date.now(), bird: document.getElementById('obsBird').value, place: document.getElementById('obsPlace').value, date: document.getElementById('obsDate').value, author: document.getElementById('obsAuthor').value, text });
+      localStorage.setItem(OBS_KEY, JSON.stringify(arr));
+      obsForm.reset(); obsForm.hidden = true; renderObs();
+    };
+    function renderObs() {
+      const arr = JSON.parse(localStorage.getItem(OBS_KEY) || '[]');
+      document.getElementById('obsList').innerHTML = arr.map(it => `<div class="obs-item"><b>${esc(it.bird || 'نظر عمومی')}</b> <span class="note">${esc(it.author || '')} · ${esc(it.place || '')} · ${esc(it.date || '')}</span><p style="margin:6px 0 0;">${esc(it.text)}</p></div>`).join('');
+    }
+
+    // Species detail route
+    function route() {
+      const slug = location.hash.startsWith('#sp/') ? location.hash.slice(4) : '';
+      const t = slug && DATA.taxa.find(x => slugOf(x.en) === slug);
+      const host = document.getElementById('speciesPage');
+      if (!t) { document.body.classList.remove('sp-open'); return; }
+      document.body.classList.add('sp-open');
+      host.innerHTML = `<button type="button" class="link-btn" id="spBack">بازگشت</button><div class="sp-hero"><img id="spImg" alt=""><div><h2>${esc(t.fa)}</h2><div dir="ltr">${esc(t.en)}</div><div class="sp-facts" style="margin-top:10px;"><div>ماه اوج<b>${esc(t.peak)}</b></div><div>بیشینه<b>${t.max}٪</b></div><div>رکورد<b>${t.rec}</b></div></div></div></div><div class="sp-sec"><canvas id="spChart" height="140"></canvas></div>`;
+      setImgWithFallback(host.querySelector('#spImg'), t.en);
+      host.querySelector('#spBack').onclick = () => { location.hash = ''; };
+      if (modalChartInst) modalChartInst.destroy();
+      modalChartInst = new Chart(host.querySelector('#spChart'), { type: 'bar', data: { labels: DATA.months, datasets: [{ label: 'فراوانی (%)', data: t.f, backgroundColor: '#12452c' }] }, options: { responsive: true } });
+    }
+    addEventListener('hashchange', route);
+
+    // Leaders ticker
+    fetch(RAW + 'leaders.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(d => {
+      if (!d) return;
+      const fill = (id, items, unit) => {
+        const el = document.getElementById(id);
+        const list = (items || []).filter(x => x?.name).slice(0, 12);
+        if (!list.length) return;
+        const html = list.map((it, i) => `<span class="ebird-ticker-item">${i+1}. <bdi>${esc(it.name)}</bdi> <strong>(${it.count} ${unit})</strong></span>`).join('');
+        el.innerHTML = html + html;
+      };
+      fill('tickerChecklistsTrack', d.top_checklists, 'چک‌لیست');
+      fill('tickerSpeciesTrack', d.top_species, 'گونه');
+    }).catch(() => {});
+
+    // Charts
+    if (DATA.summary?.length) {
+      new Chart(document.getElementById('richnessChart'), { type: 'bar', data: { labels: DATA.summary.map(s => s.month), datasets: [{ label: 'گونه‌های مستقل', data: DATA.summary.map(s => s.total), backgroundColor: '#12452c' }, { label: 'رایج', data: DATA.summary.map(s => s.common), backgroundColor: '#d97706' }] }, options: { responsive: true } });
+      new Chart(document.getElementById('samplesChart'), { type: 'line', data: { labels: DATA.summary.map(s => s.month), datasets: [{ label: 'چک‌لیست', data: DATA.summary.map(s => s.samples), borderColor: '#2b7350', tension: 0.35 }] }, options: { responsive: true } });
+    }
+
+    renderRail(); renderCompare(); renderFavDisplay(); renderObs(); applyFilters(); route();
+  </script>
+</body>
+</html>

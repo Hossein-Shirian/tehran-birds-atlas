@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>اطلس پرندگان جزیره سیری</title>
+  <style>
+    :root {
+      --bg: #f4f7f5;
+      --surface: #ffffff;
+      --text: #1f2937;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --primary: #16a34a;
+      --primary-hover: #15803d;
+      --primary-soft: #eef6f0;
+      --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.06);
+      --shadow-lg: 0 12px 32px rgba(15, 23, 42, 0.16);
+      --radius-lg: 20px;
+      --radius-md: 14px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 20px 16px 48px;
+      font-family: Vazirmatn, Tahoma, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+
+    .app-container {
+      max-width: 680px;
+      margin: 0 auto;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+
+    header h1 {
+      margin: 0 0 6px;
+      font-size: 22px;
+      color: #14532d;
+    }
+
+    header p {
+      margin: 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    /* ۱. بخش جستجو با نتایج شناور و سایه‌دار شبیه گوگل */
+    .search-wrapper {
+      position: relative;
+      width: 100%;
+      margin: 0 auto 14px;
+      z-index: 50;
+    }
+
+    .search-box {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .search-icon {
+      position: absolute;
+      right: 16px;
+      font-size: 16px;
+      color: var(--muted);
+      pointer-events: none;
+    }
+
+    #searchInput {
+      width: 100%;
+      padding: 13px 44px 13px 40px;
+      border: 1px solid #dfe1e5;
+      border-radius: 26px;
+      background: var(--surface);
+      font-size: 15px;
+      font-family: inherit;
+      color: var(--text);
+      outline: none;
+      box-shadow: var(--shadow-sm);
+      transition: box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+
+    #searchInput:focus {
+      box-shadow: 0 4px 16px rgba(22, 163, 74, 0.16), 0 2px 8px rgba(0, 0, 0, 0.08);
+      border-color: #86efac;
+    }
+
+    .clear-btn {
+      position: absolute;
+      left: 14px;
+      background: none;
+      border: none;
+      font-size: 18px;
+      color: var(--muted);
+      cursor: pointer;
+      display: none;
+      padding: 2px 6px;
+      line-height: 1;
+    }
+
+    .clear-btn.visible {
+      display: block;
+    }
+
+    .search-dropdown {
+      position: absolute;
+      top: calc(100% + 6px);
+      right: 0;
+      left: 0;
+      background: var(--surface);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-lg);
+      border: 1px solid rgba(226, 232, 240, 0.9);
+      max-height: 360px;
+      overflow-y: auto;
+      z-index: 1000;
+      padding: 8px 0;
+    }
+
+    .search-dropdown.hidden {
+      display: none;
+    }
+
+    .search-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 9px 16px;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    .search-item:hover {
+      background: #f1f5f9;
+    }
+
+    .search-item img {
+      width: 52px;
+      height: 52px;
+      object-fit: cover;
+      border-radius: 12px;
+      flex-shrink: 0;
+      background: #e2e8f0;
+    }
+
+    .search-item-info {
+      display: flex;
+      flex-direction: column;
+      text-align: right;
+      min-width: 0;
+    }
+
+    .search-item-title {
+      font-weight: 700;
+      font-size: 14px;
+      color: var(--text);
+    }
+
+    .search-item-sub {
+      font-size: 12px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .search-empty {
+      padding: 16px;
+      text-align: center;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    /* ۲. نوار مرتب و شیک برای ۷ آیکون زیر کادر جستجو */
+    .icon-strip {
+      display: flex;
+      gap: 10px;
+      justify-content: flex-start;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      padding: 6px 2px 14px;
+      margin: 0 auto 8px;
+      scrollbar-width: none;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .icon-strip::-webkit-scrollbar {
+      display: none;
+    }
+
+    @media (min-width: 600px) {
+      .icon-strip {
+        justify-content: center;
+      }
+    }
+
+    .icon-chip {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-width: 74px;
+      padding: 10px 8px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+      transition: transform 0.16s ease, background 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+      flex-shrink: 0;
+    }
+
+    .icon-chip:hover {
+      background: var(--primary-soft);
+      border-color: #86efac;
+      transform: translateY(-2px);
+      box-shadow: 0 6px 14px rgba(22, 163, 74, 0.1);
+    }
+
+    .icon-chip.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+    }
+
+    .icon-chip.active .label {
+      color: #ffffff;
+    }
+
+    .icon-chip .icon {
+      font-size: 20px;
+      margin-bottom: 4px;
+      line-height: 1.2;
+    }
+
+    .icon-chip .label {
+      font-size: 11px;
+      font-weight: 600;
+      color: #334155;
+      white-space: nowrap;
+    }
+
+    /* کارت جزئیات پرنده انتخاب‌شده */
+    .selected-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      margin: 10px 0 20px;
+      box-shadow: var(--shadow-sm);
+      display: none;
+      gap: 14px;
+      align-items: center;
+    }
+
+    .selected-card.visible {
+      display: flex;
+    }
+
+    .selected-card img {
+      width: 96px;
+      height: 96px;
+      border-radius: 14px;
+      object-fit: cover;
+      flex-shrink: 0;
+    }
+
+    .selected-card h2 {
+      margin: 0 0 4px;
+      font-size: 17px;
+      color: #14532d;
+    }
+
+    .selected-card .meta {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .selected-card p {
+      margin: 0;
+      font-size: 13px;
+      color: #334155;
+    }
+
+    /* ۳. بخش نظرات و مشاهدات من */
+    .obs-section {
+      margin-top: 24px;
+    }
+
+    .obs-toggle-btn {
+      width: 100%;
+      padding: 13px 16px;
+      border: 1.5px dashed #94a3b8;
+      background: var(--surface);
+      color: #1e293b;
+      border-radius: var(--radius-md);
+      font-size: 14px;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: background 0.2s, border-color 0.2s, color 0.2s;
+    }
+
+    .obs-toggle-btn:hover {
+      background: var(--primary-soft);
+      border-color: var(--primary);
+      color: #14532d;
+    }
+
+    .obs-form {
+      margin-top: 12px;
+      padding: 18px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .obs-form.hidden {
+      display: none;
+    }
+
+    .obs-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    @media (max-width: 500px) {
+      .obs-row {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .obs-field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .obs-field label {
+      font-size: 12px;
+      font-weight: 600;
+      color: #475569;
+    }
+
+    .obs-field select,
+    .obs-field input,
+    .obs-field textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      font-size: 14px;
+      font-family: inherit;
+      color: var(--text);
+      background: #f8fafc;
+      outline: none;
+      transition: border-color 0.2s, background 0.2s;
+    }
+
+    .obs-field select:focus,
+    .obs-field input:focus,
+    .obs-field textarea:focus {
+      border-color: var(--primary);
+      background: #ffffff;
+    }
+
+    .obs-submit-btn {
+      padding: 11px 20px;
+      background: var(--primary);
+      color: #ffffff;
+      border: none;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .obs-submit-btn:hover {
+      background: var(--primary-hover);
+    }
+
+    .obs-list {
+      margin-top: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .obs-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.03);
+      font-size: 13px;
+    }
+
+    .obs-card-meta {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 6px;
+    }
+
+    .obs-tag {
+      background: #dcfce7;
+      color: #166534;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    .obs-date {
+      color: var(--muted);
+      font-size: 11px;
+      margin-right: auto;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-container">
+    <header>
+      <h1>اطلس پرندگان جزیره سیری</h1>
+      <p>جستجوی سریع گونه‌ها، دسته‌بندی‌ها و ثبت مشاهدات میدانی</p>
+    </header>
+
+    <!-- ۱. کادر جستجو با لیست نتایج شناور و سایه‌دار -->
+    <div class="search-wrapper">
+      <div class="search-box">
+        <span class="search-icon">🔍</span>
+        <input
+          type="text"
+          id="searchInput"
+          placeholder="نام پرنده، نام علمی یا زیستگاه را بنویسید..."
+          autocomplete="off"
+        />
+        <button id="clearSearchBtn" class="clear-btn" aria-label="پاک کردن">×</button>
+      </div>
+      <div id="searchDropdown" class="search-dropdown hidden"></div>
+    </div>
+
+    <!-- ۲. نوار ۷ آیکون مرتب زیر کادر جستجو -->
+    <div class="icon-strip" id="iconStrip">
+      <button class="icon-chip active" data-category="all">
+        <span class="icon">🌍</span>
+        <span class="label">همه</span>
+      </button>
+      <button class="icon-chip" data-category="دریایی">
+        <span class="icon">🌊</span>
+        <span class="label">دریایی</span>
+      </button>
+      <button class="icon-chip" data-category="ساحلی">
+        <span class="icon">🏖️</span>
+        <span class="label">ساحلی</span>
+      </button>
+      <button class="icon-chip" data-category="شکاری">
+        <span class="icon">🦅</span>
+        <span class="label">شکاری</span>
+      </button>
+      <button class="icon-chip" data-category="آبزی">
+        <span class="icon">🦆</span>
+        <span class="label">آبزی</span>
+      </button>
+      <button class="icon-chip" data-category="خوش‌آوا">
+        <span class="icon">🎶</span>
+        <span class="label">خوش‌آوا</span>
+      </button>
+      <button class="icon-chip" data-category="مهاجر">
+        <span class="icon">✈️</span>
+        <span class="label">مهاجر</span>
+      </button>
+    </div>
+
+    <!-- کارت نمایش پرنده انتخاب‌شده از جستجو -->
+    <div id="selectedCard" class="selected-card">
+      <img id="selectedImg" src="" alt="" />
+      <div>
+        <h2 id="selectedName"></h2>
+        <div class="meta" id="selectedMeta"></div>
+        <p id="selectedDesc"></p>
+      </div>
+    </div>
+
+    <!-- ۳. بخش نظرات و مشاهدات من -->
+    <section class="obs-section">
+      <button id="toggleObsBtn" class="obs-toggle-btn">
+        <span>✍️</span>
+        <span>ثبت نظر یا مشاهده جدید</span>
+      </button>
+
+      <form id="obsForm" class="obs-form hidden">
+        <div class="obs-row">
+          <div class="obs-field">
+            <label for="obsBird">گونه پرنده (اختیاری)</label>
+            <select id="obsBird">
+              <option value="">انتخاب از لیست...</option>
+            </select>
+          </div>
+
+          <div class="obs-field">
+            <label for="obsLocation">محل مشاهده (اختیاری)</label>
+            <input
+              type="text"
+              id="obsLocation"
+              list="locationsList"
+              placeholder="مثلاً: ساحل جنوبی یا اسکله"
+            />
+            <datalist id="locationsList"></datalist>
+          </div>
+        </div>
+
+        <div class="obs-field">
+          <label for="obsAuthor">نام شما (اختیاری)</label>
+          <input type="text" id="obsAuthor" placeholder="مشاهده‌گر" />
+        </div>
+
+        <div class="obs-field">
+          <label for="obsComment">متن نظر یا گزارش مشاهده</label>
+          <textarea
+            id="obsComment"
+            rows="3"
+            placeholder="توضیحات، رفتار پرنده، زمان مشاهده یا نظر خود را بنویسید..."
+            required
+          ></textarea>
+        </div>
+
+        <button type="submit" class="obs-submit-btn">ثبت و ارسال</button>
+      </form>
+
+      <div id="obsList" class="obs-list"></div>
+    </section>
+  </div>
+
+  <script>
+    // داده‌های نمونه — در صورت نیاز با آرایه واقعی پرندگان خودتان جایگزین کنید
+    const birdsData = [
+      {
+        id: '1',
+        name: 'حواصیل گاوی',
+        scientificName: 'Bubulcus ibis',
+        category: 'آبزی',
+        location: 'فضای سبز و پارک‌های ساحلی',
+        image: 'https://placehold.co/160x160/dcfce7/166534?text=Egret',
+        description: 'اغلب در مناطق چمن‌کاری‌شده و کنار ساحل دیده می‌شود.'
+      },
+      {
+        id: '2',
+        name: 'صعوه جنگلی',
+        scientificName: 'Prunella modularis',
+        category: 'خوش‌آوا',
+        location: 'درختچه‌زارها',
+        image: 'https://placehold.co/160x160/e0f2fe/075985?text=Dunnock',
+        description: 'پرنده‌ای کوچک و آرام با عادت حرکت نزدیک به سطح زمین.'
+      },
+      {
+        id: '3',
+        name: 'سنقر تالابی',
+        scientificName: 'Circus aeruginosus',
+        category: 'شکاری',
+        location: 'تالاب و حاشیه نیزار',
+        image: 'https://placehold.co/160x160/fef3c7/92400e?text=Harrier',
+        description: 'پرنده شکاری مهاجر با پرواز کم‌ارتفاع بر فراز نیزارها.'
+      },
+      {
+        id: '4',
+        name: 'زاغی',
+        scientificName: 'Pica pica',
+        category: 'خوش‌آوا',
+        location: 'باغ‌ها و حاشیه شهر',
+        image: 'https://placehold.co/160x160/e2e8f0/1e293b?text=Magpie',
+        description: 'پرنده‌ای باهوش با پرهای سیاه و سفید و دم بلند.'
+      },
+      {
+        id: '5',
+        name: 'کاکایی دریایی',
+        scientificName: 'Larus',
+        category: 'دریایی',
+        location: 'اسکله و سواحل صخره‌ای',
+        image: 'https://placehold.co/160x160/e0f2fe/0369a1?text=Gull',
+        description: 'در گروه‌های کوچک روی آب یا نزدیک اسکله‌ها مشاهده می‌شود.'
+      }
+    ];
+
+    let activeCategory = 'all';
+
+    // ۱. منطق جستجوی شناور
+    const searchInput = document.getElementById('searchInput');
+    const clearSearchBtn = document.getElementById('clearSearchBtn');
+    const searchDropdown = document.getElementById('searchDropdown');
+    const selectedCard = document.getElementById('selectedCard');
+
+    function updateSearchResults() {
+      const query = searchInput.value.trim().toLowerCase();
+      clearSearchBtn.classList.toggle('visible', query.length > 0);
+
+      if (!query) {
+        searchDropdown.classList.add('hidden');
+        searchDropdown.innerHTML = '';
+        return;
+      }
+
+      const matches = birdsData.filter(bird => {
+        const matchesCat = activeCategory === 'all' || bird.category === activeCategory;
+        const matchesText =
+          (bird.name || '').toLowerCase().includes(query) ||
+          (bird.scientificName || '').toLowerCase().includes(query) ||
+          (bird.location || '').toLowerCase().includes(query);
+        return matchesCat && matchesText;
+      });
+
+      if (matches.length === 0) {
+        searchDropdown.innerHTML = '<div class="search-empty">نتیجه‌ای یافت نشد</div>';
+      } else {
+        searchDropdown.innerHTML = matches.slice(0, 8).map(bird => `
+          <div class="search-item" data-id="${bird.id}">
+            <img src="${bird.image}" alt="${bird.name}" />
+            <div class="search-item-info">
+              <span class="search-item-title">${bird.name}</span>
+              <span class="search-item-sub">${bird.scientificName} • ${bird.location}</span>
+            </div>
+          </div>
+        `).join('');
+
+        searchDropdown.querySelectorAll('.search-item').forEach(el => {
+          el.addEventListener('click', () => {
+            openBirdDetail(el.dataset.id);
+            searchDropdown.classList.add('hidden');
+          });
+        });
+      }
+
+      searchDropdown.classList.remove('hidden');
+    }
+
+    searchInput.addEventListener('input', updateSearchResults);
+    searchInput.addEventListener('focus', updateSearchResults);
+
+    clearSearchBtn.addEventListener('click', () => {
+      searchInput.value = '';
+      updateSearchResults();
+      searchInput.focus();
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('.search-wrapper')) {
+        searchDropdown.classList.add('hidden');
+      }
+    });
+
+    function openBirdDetail(id) {
+      const bird = birdsData.find(b => b.id === id);
+      if (!bird) return;
+      document.getElementById('selectedImg').src = bird.image;
+      document.getElementById('selectedImg').alt = bird.name;
+      document.getElementById('selectedName').textContent = bird.name;
+      document.getElementById('selectedMeta').textContent = `${bird.scientificName} | ${bird.category} | ${bird.location}`;
+      document.getElementById('selectedDesc').textContent = bird.description;
+      selectedCard.classList.add('visible');
+    }
+
+    // ۲. فیلتر با ۷ آیکون
+    document.querySelectorAll('.icon-chip').forEach(chip => {
+      chip.addEventListener('click', () => {
+        document.querySelectorAll('.icon-chip').forEach(c => c.classList.remove('active'));
+        chip.classList.add('active');
+        activeCategory = chip.dataset.category;
+        if (searchInput.value.trim()) {
+          updateSearchResults();
+        }
+      });
+    });
+
+    // ۳. بخش نظرات و مشاهدات من
+    const toggleObsBtn = document.getElementById('toggleObsBtn');
+    const obsForm = document.getElementById('obsForm');
+    const obsBird = document.getElementById('obsBird');
+    const locationsList = document.getElementById('locationsList');
+    const obsList = document.getElementById('obsList');
+
+    toggleObsBtn.addEventListener('click', () => {
+      obsForm.classList.toggle('hidden');
+    });
+
+    function populateObservationOptions(data) {
+      const uniqueLocations = new Set();
+      data.forEach(bird => {
+        const opt = document.createElement('option');
+        opt.value = bird.name;
+        opt.textContent = bird.name;
+        obsBird.appendChild(opt);
+        if (bird.location) uniqueLocations.add(bird.location);
+      });
+      uniqueLocations.forEach(loc => {
+        const opt = document.createElement('option');
+        opt.value = loc;
+        locationsList.appendChild(opt);
+      });
+    }
+
+    populateObservationOptions(birdsData);
+
+    const savedObs = JSON.parse(localStorage.getItem('birdObservations') || '[]');
+    renderObservations();
+
+    obsForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const entry = {
+        bird: obsBird.value,
+        location: document.getElementById('obsLocation').value.trim(),
+        author: document.getElementById('obsAuthor').value.trim() || 'مشاهده‌گر',
+        comment: document.getElementById('obsComment').value.trim(),
+        date: new Date().toLocaleDateString('fa-IR')
+      };
+
+      savedObs.unshift(entry);
+      localStorage.setItem('birdObservations', JSON.stringify(savedObs));
+      renderObservations();
+
+      obsForm.reset();
+      obsForm.classList.add('hidden');
+    });
+
+    function renderObservations() {
+      obsList.innerHTML = savedObs.map(item => `
+        <div class="obs-card">
+          <div class="obs-card-meta">
+            <span class="obs-tag">👤 ${item.author}</span>
+            ${item.bird ? `<span class="obs-tag">🐦 ${item.bird}</span>` : ''}
+            ${item.location ? `<span class="obs-tag">📍 ${item.location}</span>` : ''}
+            <span class="obs-date">${item.date}</span>
+          </div>
+          <div>${item.comment}</div>
+        </div>
+      `).join('');
+    }
+  </script>
+</body>
+</html>

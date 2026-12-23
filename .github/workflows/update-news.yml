@@ -25,8 +25,7 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-          cache: 'pip'
-
+          
       # ترجمه اختیاری است؛ اگر نصب/دریافت مدل ممکن نشود، اسکریپت خبرهای اصلی را نگه می‌دارد.
       - name: Install optional translation dependencies
         continue-on-error: true
